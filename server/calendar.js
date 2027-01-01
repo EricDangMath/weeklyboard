@@ -105,8 +105,8 @@ export function registerCalendar(app, db, auth) {
     if (!validTask(req.user.id, body.task_id)) return res.status(400).json({ error: 'invalid task_id' });
     if (!DAYS.has(body.day) || typeof body.title !== 'string' || !body.title.trim() || !Number.isInteger(body.start_minute) || !Number.isInteger(body.end_minute) || body.start_minute < 0 || body.end_minute > 1440 || body.start_minute >= body.end_minute || !isWeekKey(body.week_key ?? null)) return res.status(400).json({ error: 'invalid calendar event' });
     const result = db.prepare(`INSERT INTO calendar_events(
-      user_id,title,day,start_minute,end_minute,locked,category,description,layer,week_key,repeat_rule,source,task_id
-    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      user_id,title,day,start_minute,end_minute,locked,category,description,layer,week_key,repeat_rule,source,task_id,starts_on_week
+    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       req.user.id,
       body.title.trim().slice(0, 200),
       body.day,
@@ -120,6 +120,7 @@ export function registerCalendar(app, db, auth) {
       body.repeat_rule || (body.repeat ? 'weekly' : null),
       String(body.source || 'calendar').slice(0, 32),
       body.task_id ?? null,
+      body.source === 'calendar-view' && (body.repeat || body.repeat_rule === 'weekly') ? normalizeWeekKey(body.week_key) : null,
     );
     res.status(201).json(db.prepare('SELECT * FROM calendar_events WHERE id=?').get(result.lastInsertRowid));
   });
@@ -159,7 +160,7 @@ export function registerCalendar(app, db, auth) {
           next[8] = week;
           next[9] = scope === 'future' && next[7] !== 'actual'
             ? (Object.hasOwn(req.body || {}, 'repeat') ? (req.body.repeat ? 'weekly' : null) : existing.repeat_rule || 'weekly') : null;
-          next[10] = 'calendar';
+          next[10] = existing.source === 'calendar-view' ? 'calendar-view' : 'calendar';
           if (scope === 'week') {
             db.prepare('UPDATE calendar_events SET excluded_weeks=? WHERE id=? AND user_id=?')
               .run(JSON.stringify([...exclusions, week].sort()), existing.id, req.user.id);
@@ -183,9 +184,10 @@ export function registerCalendar(app, db, auth) {
       }
     }
     db.prepare(`UPDATE calendar_events SET
-      title=?,day=?,start_minute=?,end_minute=?,locked=?,category=?,description=?,layer=?,week_key=?,repeat_rule=?,source=?,task_id=?
+      title=?,day=?,start_minute=?,end_minute=?,locked=?,category=?,description=?,layer=?,week_key=?,repeat_rule=?,source=?,task_id=?,starts_on_week=?
       WHERE id=? AND user_id=?
-    `).run(...fields, existing.id, req.user.id);
+    `).run(...fields, existing.source === 'calendar-view' && !hasWeeklyRecurrence(existing) && repeatRule === 'weekly'
+      ? normalizeWeekKey(body.week_key) : existing.starts_on_week, existing.id, req.user.id);
     res.json(db.prepare('SELECT * FROM calendar_events WHERE id=?').get(existing.id));
   });
   app.delete('/api/calendar/events/:id', auth, (req, res) => {

@@ -115,8 +115,9 @@ export function useCalendarMoods({ call, month, today, notify }) {
     setLoading(true);
     setError('');
     try {
-      const first = localDateKey(new Date(year, monthIndex, 1));
-      const last = localDateKey(new Date(year, monthIndex + 1, 0));
+      // Include adjacent dates shown in the first and last weeks of the grid.
+      const first = localDateKey(new Date(year, monthIndex, 1 - 6));
+      const last = localDateKey(new Date(year, monthIndex + 1, 6));
       const recent = moodDays(today);
       const ranges = [[first, last], [recent[0], today]];
       const batches = await Promise.all(ranges.map(([from, to]) => call(`/calendar/moods?from=${from}&to=${to}`)));
