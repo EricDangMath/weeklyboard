@@ -1,3 +1,4 @@
+import { boardEnabled } from './board-weeks.js';
 import { parseCalendar } from './calendar-feed.js';
 import { excludedWeeks, occursInWeek, recurrenceEndWeek, hasWeeklyRecurrence } from '../src/calendar-occurrences.mjs';
 
@@ -102,6 +103,8 @@ export function registerCalendar(app, db, auth) {
   });
   app.post('/api/calendar/events', auth, (req, res) => {
     const body = req.body || {};
+    if (body.source !== 'calendar-view' && (body.repeat || body.repeat_rule || !body.week_key)
+        && boardEnabled(db, req.user.id)) return res.status(400).json({ error: '周看板日程只属于所选周，请在日历中创建重复日程' });
     if (!validTask(req.user.id, body.task_id)) return res.status(400).json({ error: 'invalid task_id' });
     if (!DAYS.has(body.day) || typeof body.title !== 'string' || !body.title.trim() || !Number.isInteger(body.start_minute) || !Number.isInteger(body.end_minute) || body.start_minute < 0 || body.end_minute > 1440 || body.start_minute >= body.end_minute || !isWeekKey(body.week_key ?? null)) return res.status(400).json({ error: 'invalid calendar event' });
     const result = db.prepare(`INSERT INTO calendar_events(
@@ -132,6 +135,13 @@ export function registerCalendar(app, db, auth) {
     if (!validTask(req.user.id, body.task_id)) return res.status(400).json({ error: 'invalid task_id' });
     const repeatRule = Object.hasOwn(req.body || {}, 'repeat') ? (req.body.repeat ? 'weekly' : null) : body.repeat_rule || null;
     if (!DAYS.has(body.day) || typeof body.title !== 'string' || !body.title.trim() || !Number.isInteger(Number(body.start_minute)) || !Number.isInteger(Number(body.end_minute)) || Number(body.start_minute) < 0 || Number(body.end_minute) > 1440 || Number(body.start_minute) >= Number(body.end_minute) || !isWeekKey(body.week_key ?? null)) return res.status(400).json({ error: 'invalid calendar event' });
+    if (existing.source !== 'calendar-view' && boardEnabled(db, req.user.id)) {
+      if (hasWeeklyRecurrence(existing)) {
+        if (req.query.scope !== 'week') return res.status(409).json({ error: '历史周看板日程只能修改本周' });
+      } else if (repeatRule || !body.week_key) {
+        return res.status(400).json({ error: '请在日历中创建重复日程' });
+      }
+    }
     const fields = [
       body.title.trim().slice(0, 200),
       body.day,

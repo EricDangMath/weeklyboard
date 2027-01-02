@@ -1,0 +1,40 @@
+.week-intro {
+  flex:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin:3px 0 9px; padding:9px 13px; border:1px dashed #b2bfc0;
+  border-radius:10px 6px 11px 6px; color:var(--ink); background:#f3f7f6;
+  font-size:13px; line-height:1.55;
+}
+.week-intro > svg { color:var(--blue); }
+.week-intro-title { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; margin-right:auto; }
+.week-intro-title span, .week-copy small, .week-copy p { font-size:12px; color:var(--ink-soft); }
+.week-intro-actions, .week-copy-head { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+.week-intro button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 12px;
+  font:inherit; font-size:13px; cursor:pointer; color:var(--ink); background:var(--card);
+  border:1px solid #c9c6ba; border-radius:7px;
+}
+.week-intro button:hover { border-color:var(--blue); }
+.week-intro button.week-copy-primary { background:var(--blue); color:white; border-color:var(--blue); }
+.week-intro button:disabled, .week-copy label:has(:disabled) { opacity:.52; cursor:default; }
+.week-copy {
+  position:fixed; margin:auto; inset:0; padding:22px; width:min(410px,92vw); max-height:92dvh;
+  background:var(--card); color:var(--ink); border:1px solid #aba695;
+  border-radius:12px 7px 12px 8px; box-shadow:0 16px 60px #37270e2b; font-size:14px;
+}
+.week-copy::backdrop { background:rgba(46,40,31,.32); }
+.week-copy-head { justify-content:space-between; font-size:18px; }
+.week-copy-head button { border:0; padding:6px; }
+.week-copy p { margin:10px 0 16px; line-height:1.7; }
+.week-copy fieldset { padding:6px 13px; margin:0; border:1px solid var(--line); border-radius:8px; }
+.week-copy legend { font-size:12px; color:var(--ink-soft); padding:0 5px; }
+.week-copy label { display:flex; gap:9px; align-items:center; margin:0; padding:10px 0; cursor:pointer; }
+.week-copy input { width:16px; height:16px; margin:0; accent-color:var(--blue); }
+.week-copy label i { width:8px; height:8px; border-radius:50%; }
+.week-copy small { margin-left:auto; }
+.event[data-layer="calendar"] { border-left-color:#8664b0 !important; }
+.event[data-layer="calendar"] .event-layer-label { color:#684f8a; }
+@media(max-width:700px) {
+  .week-intro-title { display:grid; }
+  .week-intro-actions { width:100%; }
+  .week-intro-actions button { flex:1; }
+}

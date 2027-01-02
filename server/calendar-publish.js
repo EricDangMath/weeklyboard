@@ -24,6 +24,8 @@ function zoned(date, minute, timezone) {
   return date.toPlainDateTime().add({ minutes: minute }).toZonedDateTime(timezone);
 }
 
+import { boardEnabled, BOARD_CUTOFF } from './board-weeks.js';
+
 export function buildPublishedCalendar(profile, events, fixed = [], deadlines = []) {
   const layers = JSON.parse(profile.layers);
   const cal = ical({ name: profile.title, prodId: '//WeeklyBoard//Calendar Subscription//EN', ttl: 1800 });
@@ -165,6 +167,9 @@ export function registerCalendarPublish(app, db, auth, secret) {
       const events = db.prepare(`SELECT e.*,i.feed_uid,i.sequence,i.modified FROM calendar_events e
         JOIN calendar_feed_identity i ON i.event_id=e.id WHERE e.user_id=? ORDER BY e.id`).all(profile.user_id);
       const fixed = db.prepare("SELECT * FROM availability WHERE user_id=? AND kind='fixed'").all(profile.user_id);
+      if (boardEnabled(db, profile.user_id)) {
+        for (const row of fixed) row.ends_before_week = BOARD_CUTOFF;
+      }
       const deadlines = db.prepare("SELECT * FROM workspace_scratch WHERE user_id=? AND kind='deadline'").all(profile.user_id);
       res.set('Content-Disposition', 'inline; filename="weeklyboard.ics"').type('text/calendar').send(buildPublishedCalendar(profile, events, fixed, deadlines));
     } catch {

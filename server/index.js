@@ -11,6 +11,7 @@ import jwt from 'jsonwebtoken';
 import { registerAvailability } from './availability.js';
 import { deterministicSchedule } from './scheduler.js';
 import { registerCalendar } from './calendar.js';
+import { BOARD_CUTOFF, registerBoardWeeks, boardEnabled, enableBoard } from './board-weeks.js';
 import { registerCalendarMoods } from './calendar-moods.js';
 import { registerCalendarPublish } from './calendar-publish.js';
 import { registerSubscriptions } from './subscriptions.js';
@@ -394,7 +395,7 @@ app.post('/api/plan/deterministic', auth, (req, res) => {
       input = {
         ...input,
         windows: input.windows || Object.fromEntries(rows.filter((row) => row.kind === 'window').map((row) => [row.day, [row.start_minute, row.end_minute]])),
-        fixed: input.fixed || rows.filter((row) => row.kind === 'fixed'),
+        fixed: input.fixed || (input.week_key >= BOARD_CUTOFF && boardEnabled(db, req.user.id) ? [] : rows.filter((row) => row.kind === 'fixed')),
       };
     }
     res.json(deterministicSchedule(input));
@@ -415,6 +416,7 @@ app.post('/api/plan/preview', auth, async (req, res) => {
 registerConfirmation(app, db, auth);
 registerSubscriptions(app, db, auth);
 registerCalendar(app, db, auth);
+registerBoardWeeks(app, db, auth);
 registerCalendarMoods(app, db, auth);
 registerPomodoro(app, db, auth);
 app.get('/api/calendar', auth, (req, res) => {
@@ -466,6 +468,7 @@ app.post('/api/backup/restore', auth, (req, res) => {
   if (!tables || !Array.isArray(tables.projects) || !Array.isArray(tables.tasks) || !Array.isArray(tables.calendar_events)) return res.status(400).json({ error: 'invalid backup' });
   if (!verifyBackup(backup)) return res.status(400).json({ error: 'backup checksum mismatch' });
   const restore = db.transaction(() => {
+    const independent = boardEnabled(db, req.user.id);
     db.prepare('UPDATE calendar_publications SET enabled=0 WHERE user_id=?').run(req.user.id);
     db.prepare('DELETE FROM tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id=?)').run(req.user.id);
     db.prepare('DELETE FROM projects WHERE user_id=?').run(req.user.id);
@@ -491,6 +494,7 @@ app.post('/api/backup/restore', auth, (req, res) => {
       const key = text(row.entity_key || payload.entity_key || payload.id || payload.key || `row-${row.id}`, 160);
       insertScratch.run(row.id, req.user.id, text(row.kind, 40), text(row.week_key, 20), key, JSON.stringify({ ...payload, entity_key: key }), row.created_at || nowIso(), row.updated_at || nowIso());
     }
+    if (independent || boardEnabled(db, req.user.id)) enableBoard(db, req.user.id);
     const insertPlan = db.prepare('INSERT INTO plan_runs(id,user_id,project_id,summary,created_at) VALUES(?,?,?,?,?)');
     for (const run of tables.plan_runs || []) insertPlan.run(run.id, req.user.id, run.project_id || null, text(run.summary, 2000), run.created_at || nowIso());
   });

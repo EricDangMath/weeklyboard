@@ -1,9 +1,14 @@
 import React from 'react';
+import { CALENDAR_LAYER } from './WeekSetup.jsx';
 import './layers.css';
 
-export default function LayerControls({ layers, visibleLayers, activeLayer, onToggle, onSelect, compact = false }) {
+export default function LayerControls({ layers, visibleLayers, activeLayer, onToggle, onSelect, calendarVisible, toggleCalendar, compact = false }) {
   return <div className={`layer-controls ${compact ? 'is-compact' : ''}`}>
     <fieldset className="layer-visibility"><legend>显示图层</legend><div className="layer-checkboxes">
+      {toggleCalendar && <label className={'layer-checkbox' + (calendarVisible ? ' is-visible' : '')} style={{ '--layer-color':CALENDAR_LAYER.color }}>
+        <input type="checkbox" checked={calendarVisible} onChange={toggleCalendar} />
+        <i aria-hidden="true" style={{ background:CALENDAR_LAYER.color }} /><span>{CALENDAR_LAYER.label}</span>
+      </label>}
       {layers.map((layer) => <label key={layer.id} className={`layer-checkbox ${visibleLayers.includes(layer.id) ? 'is-visible' : ''}`} style={{ '--layer-color': layer.color }}>
         <input type="checkbox" checked={visibleLayers.includes(layer.id)} onChange={() => onToggle(layer.id)} />
         <i aria-hidden="true" style={{ background: layer.color }} /><span>{layer.label}</span>

@@ -33,17 +33,17 @@ export default function EventModal({ taskOptions, value, setValue, save, remove,
             {Object.entries(groups).filter(([key]) => key !== 'deadline').map(([key, group]) => <option key={key} value={key}>{group.label}</option>)}
           </select></label>
         </div>
-        <small>显示在周看板的「每周固定」图层{week ? ' · 可在本周内调整日期' : ''}</small>
+        <small>显示在周看板的「日历日程」图层{week ? ' · 可在本周内调整日期' : ''}</small>
       </> : <>
       <label>日期<select value={value.day} onChange={(e) => setValue({ ...value, day: e.target.value })}>{days.map((day) => <option key={day}>{day}</option>)}</select></label>
       <span className="cat-label" id="event-color-label">颜色</span><div className="cat-picker" role="group" aria-labelledby="event-color-label">{categories.map((cat) => <button type="button" aria-label={cat.label} aria-pressed={value.cat === cat.id} className={`cat-option ${value.cat === cat.id ? 'selected' : ''}`} key={cat.id} title={cat.label} style={{ background: cat.color }} onClick={() => setValue({ ...value, cat: cat.id })} />)}</div>
       <label>图层<select value={value.layer || 'actual'} onChange={(e) => setValue({ ...value, layer: e.target.value })}>{layers.map((layer) => <option key={layer.id} value={layer.id}>{layer.label}</option>)}</select></label>
       </>}
-      <label className="check-row"><input type="checkbox" checked={Boolean(value.repeat ?? recurring)} onChange={(e) => setValue({ ...value, repeat: e.target.checked })} /><span>每周重复</span><span className="check-hint">勾选后每周同一时间自动出现</span></label>
+      {calendar && <label className="check-row"><input type="checkbox" checked={Boolean(value.repeat ?? recurring)} onChange={(e) => setValue({ ...value, repeat: e.target.checked })} /><span>每周重复</span><span className="check-hint">勾选后每周同一时间自动出现</span></label>}
       <label>备注<textarea rows="2" value={value.description || ''} onChange={(e) => setValue({ ...value, description: e.target.value })} placeholder="可选，例如教室地点、准备事项…" /></label>
       {deleteOpen && <div className="event-delete-options" role="group" aria-label="删除范围">
         <strong>删除这条日程？</strong>
-        <div><button className="paper-btn" disabled={deleting} onClick={() => deleteScope('week')}><CalendarX size={16} />只删除本周</button>{recurring && <button className="paper-btn danger" disabled={deleting} onClick={() => deleteScope('future')}><CalendarClock size={16} />删除本次及以后</button>}<button className="paper-btn danger" disabled={deleting} onClick={() => deleteScope('all')}><Trash2 size={16} />{recurring ? '删除全部重复' : '删除日程'}</button><button className="text-btn" disabled={deleting} onClick={() => setDeleteOpen(false)}>取消删除</button></div>
+        <div>{calendar ? <><button className="paper-btn" disabled={deleting} onClick={() => deleteScope('week')}><CalendarX size={16} />只删除本周</button>{recurring && <button className="paper-btn danger" disabled={deleting} onClick={() => deleteScope('future')}><CalendarClock size={16} />删除本次及以后</button>}<button className="paper-btn danger" disabled={deleting} onClick={() => deleteScope('all')}><Trash2 size={16} />{recurring ? '删除全部重复' : '删除日程'}</button></> : <button className="paper-btn danger" disabled={deleting} onClick={() => deleteScope(recurring ? 'week' : 'all')}><Trash2 size={16} />删除本周日程</button>}<button className="text-btn" disabled={deleting} onClick={() => setDeleteOpen(false)}>取消删除</button></div>
       </div>}
       <div className="modal-actions">{value.id && !deleteOpen && <button className="paper-btn danger" disabled={deleting} onClick={() => setDeleteOpen(true)}><Trash2 size={15} />删除</button>}<span className="spacer" /><button className="paper-btn" disabled={deleting} onClick={close}>取消</button><button className="paper-btn primary" disabled={deleting || deleteOpen} onClick={save}>保存</button></div>
     </div>
